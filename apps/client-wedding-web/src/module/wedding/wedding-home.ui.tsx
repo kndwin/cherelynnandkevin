@@ -11,6 +11,7 @@ import { downloadWeddingCalendar } from "./wedding-calendar";
 import { DetailsCard } from "./details-card";
 import { TimelineItem } from "./timeline-item";
 import { PhotoCarousel } from "./photo-carousel";
+import { WishingWell } from "./wishing-well";
 import {
   CardHeading,
   SectionHeading,
@@ -342,6 +343,7 @@ const WeddingHomeView = ({
       {/* ── RSVP (authenticated guests only) ── */}
       {rsvpSection}
       {gamesSection}
+      <WishingWell />
 
       {/* ── Footer ── */}
       <section className="bg-background px-4 py-12 text-center sm:px-6 sm:py-14">
