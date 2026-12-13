@@ -616,6 +616,9 @@ export const GamesProvider = ({
                 <h3 className="mb-3 text-center font-serif text-2xl font-light uppercase tracking-[0.16em]">
                   Guest leaderboard
                 </h3>
+                <p className="mb-5 text-center font-sans text-sm leading-relaxed text-olive-soft">
+                  Real prizes for the top 3. Imaginary prizes for everyone else.
+                </p>
                 <PolaroidCard as="div" className="px-5 py-2 sm:px-7">
                   {state.leaderboard.length === 0 ? (
                     <p className="py-3 text-sm">
