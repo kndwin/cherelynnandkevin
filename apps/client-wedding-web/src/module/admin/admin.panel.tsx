@@ -1,3 +1,4 @@
+import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { reconcileDraft, changedGuestPatch } from "./admin.draft-baseline.ts";
 import { toast } from "sonner";
@@ -44,7 +45,9 @@ const toDraft = (guest: AdminGuest): AdminGuestDraft => ({
   rsvpNotes: guest.rsvpNotes,
 });
 
-const AdminPanel = () => {
+const AdminPanel = ({ overview = false, editor, guestId }: { overview?: boolean; editor?: "new" | "edit"; guestId?: string }) => {
+  const navigate = useNavigate();
+  const finish = () => navigate({ to: "/admin/guests", search: true, replace: true, ignoreBlocker: true });
   const expireSession = useAdminSession();
 
   const [guests, setGuests] = useState<ReadonlyArray<AdminGuest>>([]);
@@ -52,7 +55,7 @@ const AdminPanel = () => {
   const [manageGroups, setManageGroups] = useState(false);
   const [membershipBusy, setMembershipBusy] = useState(false);
   const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [listMessage, setListMessage] = useState<string | null>(null);
 
   const [drafts, setDrafts] = useState<Readonly<Record<string, AdminGuestDraft>>>({});
@@ -60,7 +63,7 @@ const AdminPanel = () => {
   const [rowStates, setRowStates] = useState<Readonly<Record<string, AdminRowState>>>({});
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  const [showAdd, setShowAdd] = useState(false);
+
   const [newDraft, setNewDraft] = useState<AdminGuestDraft>(emptyDraft);
   const [newSaving, setNewSaving] = useState(false);
   const [newError, setNewError] = useState<string | null>(null);
@@ -118,8 +121,9 @@ const AdminPanel = () => {
   }, [expireSession]);
 
   useEffect(() => {
-    void fetchGuests();
-  }, [fetchGuests]);
+    if (editor !== "new") void fetchGuests();
+    else setLoading(false);
+  }, [fetchGuests, editor]);
 
   const handleDraftChange = (id: string, field: keyof AdminGuestDraft, value: string | boolean) => {
     setDrafts((current) => {
@@ -197,7 +201,7 @@ const AdminPanel = () => {
     setListMessage(null);
     setDeletingId(id);
     deleteGuest(id)
-      .then(() => { toast.success("Guest deleted"); return fetchGuests(); })
+      .then(() => { toast.success("Guest deleted"); return finish(); })
       .catch((error: unknown) => {
         if (error instanceof AdminApiError && error.status === 401) {
           expireSession(error.message);
@@ -211,19 +215,8 @@ const AdminPanel = () => {
       });
   };
 
-  const handleToggleAdd = () => {
-    setNewError(null);
-    setShowAdd((current) => !current);
-  };
-
   const handleNewChange = (field: keyof AdminGuestDraft, value: string | boolean) => {
     setNewDraft((current) => ({ ...current, [field]: value }));
-    setNewError(null);
-  };
-
-  const handleNewCancel = () => {
-    setShowAdd(false);
-    setNewDraft(emptyDraft);
     setNewError(null);
   };
 
@@ -245,9 +238,7 @@ const AdminPanel = () => {
     })
       .then(() => {
         toast.success("Guest added");
-        setShowAdd(false);
-        setNewDraft(emptyDraft);
-        void fetchGuests();
+        void finish();
       })
       .catch((error: unknown) => {
         if (error instanceof AdminApiError && error.status === 401) {
@@ -278,7 +269,7 @@ const AdminPanel = () => {
 
   const viewGuests = useMemo(() => guests.map((guest) => ({ ...guest, ...toDraft(guest) })), [guests]);
   return (<>
-    <AdminGuestsView
+    <AdminGuestsView overview={overview}
       relationships={relationships}
       membershipBusy={membershipBusy || loading}
       onRelationshipChange={handleRelationship}
@@ -299,7 +290,6 @@ const AdminPanel = () => {
       newSaving={newSaving}
       onDelete={handleDelete}
       onDraftChange={handleDraftChange}
-      onNewCancel={handleNewCancel}
       onNewChange={handleNewChange}
       onNewCreate={handleNewCreate}
       onSave={handleSave}
@@ -315,9 +305,8 @@ const AdminPanel = () => {
           else toast.error("Could not reload RSVP. Your edits are preserved.");
         });
       }}
-      onToggleAdd={handleToggleAdd}
       rowStates={membershipBusy ? Object.fromEntries(guests.map((guest) => [guest.id, { status: "saving" as const, error: null }])) : rowStates}
-      showAdd={showAdd}
+      editor={editor} guestId={guestId} newDirty={Object.entries(newDraft).some(([key,value]) => value !== emptyDraft[key as keyof AdminGuestDraft])}
       total={total}
     />
     <Sheet open={manageGroups} onOpenChange={setManageGroups}><SheetContent side="right" aria-describedby={undefined} className="w-full overflow-y-auto sm:max-w-xl"><SheetHeader><SheetTitle>RSVP history</SheetTitle></SheetHeader><AdminRelationships guests={guests} /></SheetContent></Sheet>

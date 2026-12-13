@@ -148,8 +148,8 @@ const checkInMachine = setup({
 
           return yield* client.checkIn.authenticate({
             payload: {
-              firstName: input.firstName,
-              lastName: input.lastName,
+              firstName: input.firstName.trim().replace(/\s+/g, " "),
+              lastName: input.lastName.trim().replace(/\s+/g, " "),
             },
           });
         }),
@@ -198,8 +198,8 @@ const checkInMachine = setup({
               attending: input.attending,
               expectedRevision: input.rsvpRevision,
               email,
-              firstName: input.firstName,
-              lastName: input.lastName,
+              firstName: input.firstName.trim().replace(/\s+/g, " "),
+              lastName: input.lastName.trim().replace(/\s+/g, " "),
               notes,
               dietaryRequirements,
             },

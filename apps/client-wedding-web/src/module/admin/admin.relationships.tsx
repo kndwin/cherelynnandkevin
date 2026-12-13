@@ -1,3 +1,5 @@
+import { AdminEmpty } from "./admin.empty.tsx";
+import { History } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { AdminGuest, AdminRsvpAudit } from "@cherelynnandkevin/client-api-contract/admin/http";
 import { AdminApiError, listRsvpAudit } from "./admin.api.ts";
@@ -21,6 +23,7 @@ export function AdminRelationships({ guests }: { guests: readonly AdminGuest[] }
   return <section className="grid gap-3 p-4 text-xs">
     <div className="flex items-center justify-between"><span>Latest 500 RSVP changes · Sydney time</span><Button variant="ghost" className="h-8 px-2 text-xs normal-case tracking-normal" disabled={busy} onClick={() => { void load(); }}>{busy ? "Loading…" : "Refresh"}</Button></div>
     {error && <p role="alert">{error}</p>}
-    <div className="overflow-x-auto"><table className="w-full text-left text-xs"><thead><tr><th>Guest</th><th>Actor</th><th>Attendance</th><th>Revision</th><th>Time</th></tr></thead><tbody>{audit.map((entry) => <tr key={entry.id}><td>{guestName(entry.targetGuestId)}</td><td>{entry.actorKind === "admin" ? "Admin" : entry.actorGuestId ? guestName(entry.actorGuestId) : "Guest"}</td><td>{entry.attendance || "Not responded"}</td><td>{entry.revision}</td><td>{sydneyTime(entry.createdAt)}</td></tr>)}</tbody></table></div>
+    {audit.length > 0 && <div className="overflow-x-auto rounded-xl border bg-card"><table className="w-full text-left text-xs"><thead><tr><th>Guest</th><th>Actor</th><th>Attendance</th><th>Revision</th><th>Time</th></tr></thead><tbody>{audit.map((entry) => <tr key={entry.id}><td>{guestName(entry.targetGuestId)}</td><td>{entry.actorKind === "admin" ? "Admin" : entry.actorGuestId ? guestName(entry.actorGuestId) : "Guest"}</td><td>{entry.attendance || "Not responded"}</td><td>{entry.revision}</td><td>{sydneyTime(entry.createdAt)}</td></tr>)}</tbody></table></div>}
+    {!busy && !error && !audit.length && <AdminEmpty icon={History} title="No RSVP changes yet" description="When a guest or admin updates an RSVP, you’ll see who changed it and when." />}
   </section>;
 }

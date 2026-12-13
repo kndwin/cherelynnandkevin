@@ -1,0 +1,91 @@
+/* The wedding invitation keeps its own typography, palette and square controls. */
+html[data-theme="admin"] {
+  --background: #f8f8fa;
+  --foreground: #24232b;
+  --card: #fff;
+  --popover: var(--card);
+  --card-foreground: var(--foreground);
+  --popover-foreground: var(--foreground);
+  --primary: #75415e;
+  --declined: #9995aa;
+  --awaiting: #e3ab56;
+  --primary-foreground: #fff;
+  --accent: #f5eaf0;
+  --accent-foreground: #713556;
+  --muted: #f3f3f6;
+  --muted-foreground: #666572;
+  --secondary: var(--muted);
+  --secondary-foreground: #50505e;
+  --border: #e3e2e8;
+  --input: #cfced7;
+  --ring: #995678;
+  --destructive: #ad343e;
+  --radius: 8px;
+  --control-height: 36px;
+  --panel-radius: 14px;
+  --font-sans: "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground);
+  accent-color: var(--primary);
+}
+
+[data-theme="admin"] {
+  & h1, & h2, & .font-serif:not(aside *) {
+    font-family: var(--font-sans);
+    letter-spacing: -0.035em;
+    font-weight: 620;
+  }
+  & h1 span { letter-spacing: normal; }
+  & [data-slot="badge"] {
+    height: 24px;
+    padding: 0 9px;
+    border-radius: 7px;
+    font-size: 0.78125rem;
+    font-weight: 500;
+    line-height: 1;
+  }
+  & [aria-label="Active filters"] [data-slot="badge"] {
+    height: 28px;
+    max-width: 100%;
+    gap: 6px;
+  }
+  & .rounded-xl { border-radius: var(--panel-radius); }
+  & :is(button, [role="button"], nav a, input, select, textarea) {
+    border-radius: var(--radius);
+  }
+  & :is([data-slot="button"], [data-slot="input"], [data-slot="select-trigger"], select) {
+    min-height: var(--control-height);
+    font-size: 0.875rem;
+    letter-spacing: normal;
+    text-transform: none;
+  }
+  & [data-slot="button"] {
+    height: var(--control-height);
+    padding-inline: 0.75rem;
+    font-weight: 550;
+  }
+  & :is([data-slot="input"], [data-slot="select-trigger"], select, textarea) {
+    background-color: var(--card);
+    font-weight: 400;
+  }
+  & :is([data-slot="select-content"], [data-slot="alert-dialog-content"]) {
+    border-radius: var(--panel-radius);
+  }
+  & :is(button:enabled, select) { cursor: pointer; }
+  & label, & th { font-weight: 500; }
+  & th {
+    background: var(--muted);
+    color: var(--muted-foreground);
+    font-size: 0.75rem;
+    white-space: nowrap;
+  }
+  & table:not([data-slot]) :is(th,td) { padding: 0.75rem; }
+  & .admin-positive { background: #e5f4ed; color: #226249; }
+  & .admin-negative { background: #fcebed; color: var(--destructive); }
+  & .admin-pending { background: #fff1da; color: #845215; }
+  & .admin-neutral { background: var(--secondary); color: var(--secondary-foreground); }
+  @media (max-width: 640px) {
+    & :is([data-slot="input"], textarea, select) { font-size: 1rem; }
+  }
+}

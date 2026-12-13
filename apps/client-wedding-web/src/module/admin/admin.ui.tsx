@@ -16,6 +16,7 @@ export interface AdminGuestDraft {
   readonly rsvpNotes: string;
 }
 export interface AdminGuestView extends AdminGuestDraft {
+  readonly dietaryRequirements?: string;
   readonly groupId?: string | null;
   readonly id: string;
   readonly createdAt: string;
@@ -26,6 +27,7 @@ export interface AdminRowState {
   readonly error: string | null;
 }
 export interface AdminGuestsViewProps {
+  readonly overview?: boolean;
   readonly relationships: readonly AdminRelationship[];
   readonly membershipBusy: boolean;
   readonly onRelationshipChange: (input: AdminRelationshipRequest) => Promise<boolean>;
@@ -41,13 +43,13 @@ export interface AdminGuestsViewProps {
   readonly onDelete: (id: string) => void;
   readonly onDraftChange: (id: string, field: keyof AdminGuestDraft, value: string | boolean) => void;
   readonly onNewChange: (field: keyof AdminGuestDraft, value: string | boolean) => void;
-  readonly onNewCancel: () => void;
   readonly onNewCreate: () => void;
   readonly onSave: (id: string) => void;
   readonly onReloadRsvp: (id: string) => void;
-  readonly onToggleAdd: () => void;
   readonly rowStates: Readonly<Record<string, AdminRowState>>;
-  readonly showAdd: boolean;
+  readonly editor: "new" | "edit" | undefined;
+  readonly guestId: string | undefined;
+  readonly newDirty: boolean;
   readonly total: number;
 }
 
@@ -76,8 +78,8 @@ interface AdminLoginViewProps {
   readonly password: string;
 }
 export const AdminLoginView = (props: AdminLoginViewProps) => <main className="grid min-h-screen place-items-center bg-background p-4 text-foreground">
-  <form className="grid w-full max-w-sm gap-4 rounded-lg border bg-card p-6" onSubmit={props.onFormSubmit}>
-    <header><h1 className="font-serif text-xl">Guest admin</h1><p className="mt-1 text-xs text-muted-foreground">Enter the admin password to continue.</p></header>
+  <form className="grid w-full max-w-sm gap-4 rounded-xl border bg-card p-8 shadow-xl" onSubmit={props.onFormSubmit}>
+    <header><h1 className="font-serif text-3xl">Guest admin</h1><p className="mt-1 text-xs text-muted-foreground">Enter the admin password to continue.</p></header>
     <label className="grid gap-1.5 text-xs">Admin password<Input autoComplete="current-password" required type="password" value={props.password} onChange={(event) => props.onPasswordChange(event.currentTarget.value)} /></label>
     <Button disabled={props.isSubmitting} type="submit">{props.isSubmitting ? "Signing in" : "Sign in"}</Button>
     <p role="status" aria-live="polite" className={`text-xs ${props.isError ? "text-destructive" : "text-muted-foreground"}`}>{props.message}</p>

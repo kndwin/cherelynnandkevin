@@ -66,11 +66,12 @@ const useCheckInMachine = (initialNames: { readonly firstName: string; readonly 
 const CheckInPanel = () => {
   // URL guest names prefill only the login fields on fresh load/refresh.
   // Read once for actor input so later typing is never overwritten. The
-  // guest must still enter the site password; nothing auto-authenticates.
+  // guest must still submit the form for server validation.
   const [initialNames] = useState(readGuestNamesFromLocation);
   const [snapshot, send] = useCheckInMachine(initialNames);
   const [bypassDismissed, setBypassDismissed] = useState(false);
   const bypass =
+    import.meta.env.DEV &&
     !bypassDismissed &&
     typeof window !== "undefined" &&
     (() => {
@@ -78,11 +79,52 @@ const CheckInPanel = () => {
       return p.has("bypass") || p.has("preview") || p.has("dev") || p.has("showHome");
     })();
 
+  // Keep one tab-local draft. Only restore after the server confirms identity
+  // and revision, so another device's newer reply always takes precedence.
+  const draftKey = "wedding.rsvp.draft";
+  const { firstName, lastName, rsvpRevision, attending, email, notes, dietaryRequirements } = snapshot.context;
+  const identity = JSON.stringify([firstName,lastName,rsvpRevision]);
+  const restored = useRef<string | null>(null);
+  const clearDraft = () => {
+    try { sessionStorage.removeItem(draftKey); } catch { /* Storage may be disabled. */ }
+  };
+  useEffect(() => {
+    if (rsvpRevision === undefined || snapshot.context.stale || (snapshot.matches("success") && snapshot.context.message)) {
+      if (snapshot.matches("success") || snapshot.context.stale) clearDraft();
+      restored.current = null;
+      return;
+    }
+    if (!snapshot.matches("editingRsvp") || restored.current === identity) return;
+    restored.current = identity;
+    try {
+      const draft = JSON.parse(sessionStorage.getItem(draftKey) ?? "null");
+      if (!draft || draft.identity !== identity || Date.now() - draft.time > 3600000) return clearDraft();
+      if (!["", "Yes", "No"].includes(draft.attending)) return clearDraft();
+      if (![draft.email,draft.notes,draft.dietaryRequirements].every(value => typeof value === "string")) return clearDraft();
+      if (!window.confirm("Restore your unsaved RSVP changes from this tab?")) return clearDraft();
+      send({ type: "ATTENDING_CHANGED", value: draft.attending });
+      for (const field of ["email","notes","dietaryRequirements"] as const) {
+        send({ type: "FIELD_CHANGED", field, value: draft[field] });
+      }
+    } catch { clearDraft(); }
+  }, [identity, rsvpRevision, snapshot, send]);
+
+  const remember = (change: object) => {
+    if (rsvpRevision === undefined || snapshot.context.stale) return;
+    try {
+      sessionStorage.setItem(draftKey, JSON.stringify({
+        identity, time: Date.now(), attending, email, notes, dietaryRequirements, ...change,
+      }));
+    } catch { /* The form still works without browser storage. */ }
+  };
+
   const handleFieldChange = (field: CheckInField, value: string) => {
+    if (field === "email" || field === "notes" || field === "dietaryRequirements") remember({ [field]: value });
     send({ field, type: "FIELD_CHANGED", value });
   };
 
   const handleAttendingChange = (value: AttendingSelection) => {
+    remember({ attending: value });
     send({ type: "ATTENDING_CHANGED", value });
   };
 
@@ -97,6 +139,7 @@ const CheckInPanel = () => {
   };
 
   const handleSignOut = () => {
+    clearDraft();
     if (typeof window !== "undefined") {
       const url = new URL(window.location.href);
       if (bypass) {
@@ -108,7 +151,7 @@ const CheckInPanel = () => {
       // Sign-out removes only the guest name params and resets private
       // state; unrelated params are preserved.
       url.search = withoutGuestNamesFromSearch(url.search);
-      window.history.replaceState({}, "", url.toString());
+      window.history.replaceState(window.history.state, "", url.toString());
       if (bypass) {
         setBypassDismissed(true);
       }
@@ -126,8 +169,7 @@ const CheckInPanel = () => {
 
   // After successful authentication, synchronize the URL with the
   // authenticated names while preserving unrelated params. Names in the URL
-  // are never authorization; the server already validated password +
-  // allowlist before returning stored RSVP values.
+  // are never authorization; the server already validated the guest before returning stored RSVP values.
   useEffect(() => {
     if (!onAuthenticatedHomeStage || bypass || typeof window === "undefined") {
       return;
@@ -140,7 +182,7 @@ const CheckInPanel = () => {
     );
     if (url.search !== nextSearch) {
       url.search = nextSearch;
-      window.history.replaceState({}, "", url.toString());
+      window.history.replaceState(window.history.state, "", url.toString());
     }
   }, [
     onAuthenticatedHomeStage,

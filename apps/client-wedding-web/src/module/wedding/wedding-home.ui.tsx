@@ -6,6 +6,8 @@ import {
   Shirt,
   CircleParking,
 } from "lucide-react";
+import { Popover, PopoverTrigger, PopoverContent, PopoverTitle } from "@/components/ui/popover.tsx";
+import { Popover as BasePopover } from "@base-ui/react/popover";
 import type { ReactNode } from "react";
 import { downloadWeddingCalendar } from "./wedding-calendar";
 import { DetailsCard } from "./details-card";
@@ -209,7 +211,7 @@ const WeddingHomeView = ({
                   )}
                 >
                   <div className="aspect-square overflow-hidden bg-paper-muted">
-                    <img
+                    <img decoding="async"
                       src={photo.src}
                       alt=""
                       style={{ objectPosition: photo.position }}
@@ -237,11 +239,11 @@ const WeddingHomeView = ({
                     )}
                   >
                     <div className="aspect-square overflow-hidden bg-paper-muted">
-                      <img
+                      <img decoding="async"
                         src={photo.src}
                         alt={photo.alt}
                         style={{ objectPosition: photo.position }}
-                        loading="eager"
+                        loading="lazy"
                         draggable={false}
                         className="h-full w-full object-cover"
                       />
@@ -272,7 +274,7 @@ const WeddingHomeView = ({
       </section>
 
       {/* ── Details grid ── */}
-      <section className="bg-background">
+      <section id="details" className="bg-background">
         <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 sm:py-16">
           <header className="mb-8 text-center">
             <SectionHeading>Details</SectionHeading>
@@ -281,7 +283,7 @@ const WeddingHomeView = ({
           <div className="grid gap-4 sm:grid-cols-3 sm:gap-5">
             <DetailsCard className="relative text-center">
               <CardHeading
-                className="px-5 py-6"
+                className="px-5 pt-6"
                 icon={
                   <MapPin
                     className="size-8 shrink-0"
@@ -292,13 +294,29 @@ const WeddingHomeView = ({
               >
                 Location
               </CardHeading>
-              <iframe
-                title="Map showing Ravensthorpe Estate"
-                src="https://maps.google.com/maps?q=Ravensthorpe+Estate+Albion+Park+NSW+Australia&output=embed"
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-                className="block h-[220px] w-full border-0"
-              />
+              <div className="px-5 pb-6">
+                <p className="mt-3 font-sans text-sm leading-relaxed text-olive-soft">Ravensthorpe Estate<br />Albion Park, NSW</p>
+                <Popover>
+                  <PopoverTrigger
+                    aria-label="Show venue map"
+                    openOnHover delay={140} closeDelay={260}
+                    className="absolute inset-0 z-10 cursor-pointer"
+                  />
+                  <PopoverContent side="top" align="start" sideOffset={12} initialFocus={false}
+                    className="w-[min(20rem,calc(100vw-2rem))] rounded-none bg-background p-3 shadow-xl motion-reduce:animate-none">
+                    <div className="flex items-center justify-between gap-3 pl-1">
+                      <PopoverTitle className="font-serif tracking-wide">Ravensthorpe Estate</PopoverTitle>
+                      <BasePopover.Close aria-label="Close venue map" className="size-8 cursor-pointer text-xl hover:bg-muted">×</BasePopover.Close>
+                    </div>
+                    <iframe
+                      title="Map showing Ravensthorpe Estate"
+                      src="https://maps.google.com/maps?q=Ravensthorpe+Estate+Albion+Park+NSW+Australia&output=embed"
+                      className="h-[min(27svh,14rem)] w-full border-0"
+                    />
+                  </PopoverContent>
+                </Popover>
+                <a className="relative z-20 mt-4 inline-flex items-center gap-2 border-b border-current pb-1 font-serif text-xs uppercase tracking-[0.14em] hover:opacity-75" href="https://www.google.com/maps/dir/?api=1&destination=Ravensthorpe+Estate+Albion+Park+NSW+Australia" target="_blank" rel="noopener noreferrer">Get directions <span aria-hidden="true">↗</span></a>
+              </div>
             </DetailsCard>
 
             <DetailsCard className="relative px-5 py-6 text-center">
