@@ -32,7 +32,7 @@ export function WishingWell({ details = wishingWellDetails }: { readonly details
     <section aria-labelledby={`${id}-heading`} className="mx-auto max-w-3xl px-4 py-12 text-center sm:px-6 sm:py-16">
       <SectionHeading id={`${id}-heading`}>Wishing well</SectionHeading>
       <p className="mx-auto mt-5 max-w-lg font-sans text-sm leading-relaxed text-olive-soft">
-        Your presence is the greatest gift. If you’d like to contribute to our next chapter, our wishing well details are below.
+        Your presence is the greatest gift. A wishing well will be available on the day for those who wish to contribute to our future together, with an online option below.
       </p>
       {isPreview ? <p className="mt-4 font-sans text-sm text-olive">Preview — bank details are still to come. Please don’t use these placeholders for a transfer.</p> : null}
       <button type="button" aria-expanded={expanded} aria-controls={`${id}-details`} onClick={() => setExpanded(!expanded)} className={`${controlClass} mt-6 inline-flex items-center gap-2`}>
@@ -50,35 +50,35 @@ export function WishingWell({ details = wishingWellDetails }: { readonly details
             <section aria-labelledby={`${id}-method-${index}`} className="border border-paper-edge bg-paper p-5 sm:p-8">
               <h3 id={`${id}-method-${index}`} className={`${heading === "PayID mobile" ? "mb-2" : "mb-5"} font-sans text-xs font-bold uppercase tracking-wider text-olive`}>{heading}</h3>
               <dl>
-          {methodFields.map(({ label, value, placeholder }) => (
-            <div key={label} className="flex items-center justify-between gap-3 border-t border-paper-edge py-4 first:border-t-0 first:pt-0 last:pb-0">
-              <div className="min-w-0">
-                <dt className={label === "PayID" ? "sr-only" : "font-sans text-xs font-bold uppercase tracking-wider text-olive-soft"}>
-                  {label}
-                </dt>
-                <dd className={`${label === "PayID" ? "" : "mt-2 "}break-words font-sans text-base text-olive select-text`}>{value || placeholder}</dd>
-              </div>
-              <button type="button" disabled={!value} aria-label={copiedField === label ? `${label} copied` : `Copy ${label.toLowerCase()}`} className={`${controlClass} inline-flex h-11 w-20 shrink-0 items-center justify-center px-4`} onClick={async () => {
-                if (!value) return;
-                const request = ++copyRequest.current;
-                clearTimeout(resetTimer.current);
-                setCopiedField(null);
-                setFeedback("");
-                const message = await copyGiftDetail(label, value, navigator.clipboard);
-                if (request !== copyRequest.current) return;
-                setFeedback(message);
-                if (message === `${label} copied.`) {
-                  setCopiedField(label);
-                  resetTimer.current = setTimeout(() => setCopiedField(null), 2000);
-                }
-              }}>{copiedField === label ? <Check aria-hidden="true" className="size-4" /> : "Copy"}</button>
-            </div>
-          ))}
+                {methodFields.map(({ label, value, placeholder }) => (
+                  <div key={label} className="flex items-center justify-between gap-3 border-t border-paper-edge py-4 first:border-t-0 first:pt-0 last:pb-0">
+                    <div className="min-w-0">
+                      <dt className={label === "PayID" ? "sr-only" : "font-sans text-xs font-bold uppercase tracking-wider text-olive-soft"}>
+                        {label}
+                      </dt>
+                      <dd className={`${label === "PayID" ? "" : "mt-2 "}break-words font-sans text-base text-olive select-text`}>{value || placeholder}</dd>
+                    </div>
+                    <button type="button" disabled={!value} aria-label={copiedField === label ? `${label} copied` : `Copy ${label.toLowerCase()}`} className={`${controlClass} inline-flex h-11 w-20 shrink-0 items-center justify-center px-4`} onClick={async () => {
+                      if (!value) return;
+                      const request = ++copyRequest.current;
+                      clearTimeout(resetTimer.current);
+                      setCopiedField(null);
+                      setFeedback("");
+                      const message = await copyGiftDetail(label, value, navigator.clipboard);
+                      if (request !== copyRequest.current) return;
+                      setFeedback(message);
+                      if (message === `${label} copied.`) {
+                        setCopiedField(label);
+                        resetTimer.current = setTimeout(() => setCopiedField(null), 2000);
+                      }
+                    }}>{copiedField === label ? <Check aria-hidden="true" className="size-4" /> : "Copy"}</button>
+                  </div>
+                ))}
               </dl>
             </section>
           </div>
         ))}
-        <p className="mt-4 font-sans text-sm leading-relaxed text-olive-soft">Please check the recipient name in your banking app before sending.</p>
+        <p className="mt-4 font-sans text-sm leading-relaxed text-olive-soft text-center">Please include your name in the reference. We want to thank you!</p>
         <p role="status" aria-live="polite" aria-atomic="true" className="mt-3 min-h-6 font-sans text-sm leading-relaxed text-olive">{feedback}</p>
       </div>
     </section>
