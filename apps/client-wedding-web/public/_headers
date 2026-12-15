@@ -1,3 +1,7 @@
 # Email clients load the self-hosted web fonts cross-origin.
 /assets/*.woff2
   Access-Control-Allow-Origin: *
+
+/kevin-and-cherelynn-wedding.ics
+  Content-Type: text/calendar; charset=utf-8
+  Content-Disposition: inline

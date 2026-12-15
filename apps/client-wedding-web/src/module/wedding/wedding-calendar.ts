@@ -45,19 +45,4 @@ const createWeddingCalendar = (timeline: readonly CalendarTimelineItem[], now = 
   ].map(foldCalendarLine).join("\r\n") + "\r\n";
 };
 
-const downloadWeddingCalendar = (timeline: readonly CalendarTimelineItem[]): void => {
-  const url = URL.createObjectURL(new Blob([createWeddingCalendar(timeline)], { type: "text/calendar;charset=utf-8" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "kevin-and-cherelynn-wedding.ics";
-  document.body.append(link);
-  try {
-    link.click();
-  } finally {
-    link.remove();
-    // Allow the browser to consume the download before releasing its backing data.
-    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
-  }
-};
-
-export { createWeddingCalendar, downloadWeddingCalendar };
+export { createWeddingCalendar };
