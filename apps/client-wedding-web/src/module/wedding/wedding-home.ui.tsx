@@ -9,6 +9,7 @@ import {
 import { Popover, PopoverTrigger, PopoverContent, PopoverTitle } from "@/components/ui/popover.tsx";
 import { Popover as BasePopover } from "@base-ui/react/popover";
 import type { ReactNode } from "react";
+import { googleCalendarUrl } from "./wedding-calendar";
 import { TIMELINE } from "./wedding-timeline";
 import { DetailsCard } from "./details-card";
 import { TimelineItem } from "./timeline-item";
@@ -342,15 +343,24 @@ const WeddingHomeView = ({
   );
 };
 
+const calendarLinkClass = "rounded-md px-4 py-3 text-center font-sans font-bold text-olive hover:bg-olive/10 focus-visible:ring-2 focus-visible:ring-olive";
+
 const WeddingCalendarButton = () => (
-  <a
-    href="/kevin-and-cherelynn-wedding.ics"
-    className="inline-flex items-center gap-2 rounded-full bg-olive px-6 py-3 font-sans text-[0.72rem] font-bold uppercase tracking-[0.16em] text-paper shadow-sm transition hover:bg-olive-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-olive focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
-    aria-label="Add to calendar"
-  >
-    <CalendarPlus className="size-3.5" aria-hidden />
-    Add to calendar
-  </a>
+  <Popover>
+    <PopoverTrigger type="button" className="inline-flex items-center gap-2 rounded-full bg-olive px-6 py-3 font-sans text-[0.72rem] font-bold uppercase tracking-[0.16em] text-paper shadow-sm transition hover:bg-olive-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-olive focus-visible:ring-offset-2 focus-visible:ring-offset-paper">
+      <CalendarPlus className="size-3.5" aria-hidden />
+      Add to calendar
+    </PopoverTrigger>
+    <PopoverContent side="top" sideOffset={8} className="w-56 gap-1 bg-paper p-2">
+      <PopoverTitle className="sr-only">Choose a calendar</PopoverTitle>
+      <a className={calendarLinkClass} href={googleCalendarUrl(TIMELINE)} target="_blank" rel="noopener noreferrer">
+        Google Calendar
+      </a>
+      <a className={calendarLinkClass} href="/kevin-and-cherelynn-wedding.ics">
+        Apple Calendar
+      </a>
+    </PopoverContent>
+  </Popover>
 );
 
 export { WeddingHomeView, WeddingCalendarButton };
