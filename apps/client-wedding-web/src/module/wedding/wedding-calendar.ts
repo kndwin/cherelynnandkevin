@@ -28,8 +28,13 @@ const start = "20270904T033000Z";
 const end = "20270904T110000Z";
 const title = "Kevin & Cherelynn’s Wedding";
 const venue = "Ravensthorpe Estate";
-const describeSchedule = (timeline: readonly CalendarTimelineItem[]) =>
-  timeline.map(({ time, title }) => `${time} — ${title}`).join("\n");
+const website = "https://cherelynnandkevin.com";
+const describeWedding = (timeline: readonly CalendarTimelineItem[]) =>
+  [
+    "Dress code: Garden formal attire. Western, Indian, or Vietnamese traditional dress welcomed.",
+    `Wedding website: ${website}`,
+    timeline.map(({ time, title }) => `${time} — ${title}`).join("\n"),
+  ].join("\n\n");
 
 export const googleCalendarUrl = (timeline: readonly CalendarTimelineItem[]) => {
   const query = new URLSearchParams({
@@ -38,7 +43,7 @@ export const googleCalendarUrl = (timeline: readonly CalendarTimelineItem[]) => 
     dates: `${start}/${end}`,
     ctz: "Australia/Sydney",
     location: venue,
-    details: describeSchedule(timeline),
+    details: describeWedding(timeline),
   });
   return `https://calendar.google.com/calendar/render?${query}`;
 };
@@ -56,7 +61,7 @@ const createWeddingCalendar = (timeline: readonly CalendarTimelineItem[], now = 
     `DTEND:${end}`,
     `SUMMARY:${escapeCalendarText(title)}`,
     `LOCATION:${escapeCalendarText(venue)}`,
-    `DESCRIPTION:${escapeCalendarText(describeSchedule(timeline))}`,
+    `DESCRIPTION:${escapeCalendarText(describeWedding(timeline))}`,
     "URL:https://ravensthorpe.com.au/",
     "END:VEVENT",
     "END:VCALENDAR",

@@ -29,10 +29,10 @@ export function WishingWell({ details = wishingWellDetails }: { readonly details
   ];
 
   return (
-    <section aria-labelledby={`${id}-heading`} className="mx-auto max-w-3xl px-4 py-12 text-center sm:px-6 sm:py-16">
+    <section id="wishing-well" aria-labelledby={`${id}-heading`} className="mx-auto max-w-3xl px-4 py-12 text-center sm:px-6 sm:py-16">
       <SectionHeading id={`${id}-heading`}>Wishing well</SectionHeading>
       <p className="mx-auto mt-5 max-w-lg font-sans text-sm leading-relaxed text-olive-soft">
-        Your presence is the greatest gift. A wishing well will be available on the day for those who wish to contribute to our future together, with an online option below.
+        Having you celebrate with us is the greatest gift of all. Should you prefer to give a monetary gift, a contribution towards our future together would be deeply appreciated. A wishing well will be available on the day and online below.
       </p>
       {isPreview ? <p className="mt-4 font-sans text-sm text-olive">Preview — bank details are still to come. Please don’t use these placeholders for a transfer.</p> : null}
       <button type="button" aria-expanded={expanded} aria-controls={`${id}-details`} onClick={() => setExpanded(!expanded)} className={`${controlClass} mt-6 inline-flex items-center gap-2`}>

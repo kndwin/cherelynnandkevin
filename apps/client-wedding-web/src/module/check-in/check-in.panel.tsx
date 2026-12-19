@@ -193,7 +193,15 @@ const CheckInPanel = () => {
 
   // Bypass/preview has no authenticated identity, so no actionable RSVP form.
   if (bypass) {
-    return <HomeContext.Provider value={<WeddingHomeView firstName="Guest" onSignOut={handleSignOut} />}><Outlet /></HomeContext.Provider>;
+    return <HomeContext.Provider value={<WeddingHomeView
+      firstName="Guest"
+      onSignOut={handleSignOut}
+      rsvpSection={
+        <div id="calendar" className="py-8 text-center">
+          <WeddingCalendarButton />
+        </div>
+      }
+    />}><Outlet /></HomeContext.Provider>;
   }
 
   // Auth success immediately lands on the home page with the RSVP section
