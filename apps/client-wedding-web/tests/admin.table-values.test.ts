@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createTable, getCoreRowModel, getFilteredRowModel, getSortedRowModel } from "@tanstack/react-table";
-import { compareFacebookGuests, facebookFilterLabel, matchesFacebookFilter } from "../src/module/admin/admin.table-values.ts";
+import { projectedAttendance, compareFacebookGuests, facebookFilterLabel, matchesFacebookFilter } from "../src/module/admin/admin.table-values.ts";
 
 const guests = [
   { id: "b", displayName: "Alex", facebookGroupAdded: false },
@@ -31,4 +31,15 @@ describe("saved Notified table values (existing manual boolean)", () => {
     expect(model([], true, true)).toEqual(["c", "b", "a"]);
     expect(model()).toEqual(["b", "c", "a"]);
   });
+});
+
+it("uses replies before predictions and counts only invited guests", () => {
+  const invited = { invitationStatus: "Yes", rsvpStatus: "", projectedRsvp: "" };
+  expect(projectedAttendance([
+    invited,
+    { ...invited, projectedRsvp: "Yes" },
+    { ...invited, projectedRsvp: "No" },
+    { ...invited, projectedRsvp: "Yes", rsvpStatus: "No" },
+    { ...invited, invitationStatus: "Maybe", projectedRsvp: "Yes" },
+  ])).toEqual({ attending: 1, declining: 2, unknown: 1 });
 });

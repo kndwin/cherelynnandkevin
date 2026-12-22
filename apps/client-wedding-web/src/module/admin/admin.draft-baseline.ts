@@ -3,7 +3,7 @@ export function reconcileDraft<D>(draft: D | undefined, baseline: D | undefined,
   return draft !== undefined && baseline !== undefined && dirty(draft, baseline) ? draft : fresh;
 }
 import type { AdminUpdateGuestRequest } from "@cherelynnandkevin/client-api-contract/admin/http";
-type AdminGuestDraft = { [K in Exclude<keyof AdminUpdateGuestRequest, "expectedRevision" | "facebookGroupAdded">]-?: string } & { facebookGroupAdded: boolean };
+type AdminGuestDraft = { [K in Exclude<keyof AdminUpdateGuestRequest, "expectedRevision" | "facebookGroupAdded" | "projectedRsvp">]-?: string } & { facebookGroupAdded: boolean };
 
 // Compare to the retained edit snapshot, never a newer background fetch.
 export function changedGuestPatch(draft: AdminGuestDraft, baseline: AdminGuestDraft, revision: number | undefined): AdminUpdateGuestRequest {

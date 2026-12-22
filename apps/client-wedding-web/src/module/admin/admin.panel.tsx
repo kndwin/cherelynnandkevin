@@ -193,6 +193,19 @@ const AdminPanel = ({ overview = false, editor, guestId }: { overview?: boolean;
       });
   };
 
+  const handleProject = async (id: string, projectedRsvp: AdminGuest["projectedRsvp"]) => {
+    setRowStates(current => ({ ...current, [id]: { status: "saving", error: null } }));
+    try {
+      const updated = await updateGuest(id, { projectedRsvp });
+      setGuests(current => current.map(guest => guest.id === id ? { ...guest, projectedRsvp: updated.projectedRsvp } : guest));
+    } catch (error) {
+      if (error instanceof AdminApiError && error.status === 401) expireSession(error.message);
+      else toast.error("Could not save projected RSVP. Please try again.");
+    } finally {
+      setRowStates(current => ({ ...current, [id]: { status: "idle", error: null } }));
+    }
+  };
+
   const handleDelete = (id: string) => {
     const target = guests.find((entry) => entry.id === id);
     if (target === undefined) {
@@ -292,6 +305,7 @@ const AdminPanel = ({ overview = false, editor, guestId }: { overview?: boolean;
       onDraftChange={handleDraftChange}
       onNewChange={handleNewChange}
       onNewCreate={handleNewCreate}
+      onProject={handleProject}
       onSave={handleSave}
       onReloadRsvp={(id) => {
         if (loading || membershipBusy || rowStates[id]?.status === "saving") return;

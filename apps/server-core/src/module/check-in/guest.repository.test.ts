@@ -42,14 +42,19 @@ describe.runIf(HasDatabase)("GuestRepository (postgres)", () => {
     expect(created.facebookGroupAdded).toBe(false);
 
     try {
-      const beforeAudit = await run(GuestRepository.pipe(Effect.flatMap((repository) => repository.adminAudit())));
+      expect(created.projectedRsvp).toBe("");
+      for (const projectedRsvp of ["Yes", "No", ""] as const) {
+        const updated = await run(GuestRepository.pipe(Effect.flatMap((repository) => repository.adminUpdate({ id: created.id, input: { projectedRsvp } }))));
+        expect(updated).toMatchObject({ projectedRsvp, rsvpStatus: created.rsvpStatus, rsvpRevision: created.rsvpRevision });
+      }
       for (const facebookGroupAdded of [true, false]) {
         const updated = await run(GuestRepository.pipe(Effect.flatMap((repository) => repository.adminUpdate({ id: created.id, input: { facebookGroupAdded } }))));
         expect(updated.facebookGroupAdded).toBe(facebookGroupAdded);
         expect(updated.rsvpRevision).toBe(created.rsvpRevision);
         expect(updated.rsvpStatus).toBe(created.rsvpStatus);
       }
-      expect(await run(GuestRepository.pipe(Effect.flatMap((repository) => repository.adminAudit())))).toEqual(beforeAudit);
+      const audit = await run(GuestRepository.pipe(Effect.flatMap((repository) => repository.adminAudit())));
+      expect(audit.filter(entry => entry.targetGuestId === created.id)).toEqual([]);
       const eligible = await run(
         GuestRepository.pipe(
           Effect.flatMap((repository) =>

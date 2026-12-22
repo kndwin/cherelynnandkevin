@@ -5,7 +5,7 @@ import { downloadGuests, invitationLink } from "./admin.actions.ts";
 import { toast } from "sonner";
 import { Link, Outlet, useBlocker, useNavigate } from "@tanstack/react-router";
 import { createContext, useContext, useMemo, useState } from "react";
-import { compareFacebookGuests, facebookFilterLabel, matchesFacebookFilter } from "./admin.table-values.ts";
+import { projectedAttendance, compareFacebookGuests, facebookFilterLabel, matchesFacebookFilter } from "./admin.table-values.ts";
 import { RelationshipEditor } from "./admin.relationship-editor.tsx";
 import { flexRender, getCoreRowModel, getFilteredRowModel, getSortedRowModel, useReactTable, type ColumnDef, type ColumnFiltersState, type SortingState } from "@tanstack/react-table";
 import { ArrowUpDown, Plus, X } from "lucide-react";
@@ -68,7 +68,7 @@ function MultiFilter({ title, options, values, onChange }: { title: string; opti
   </Select>;
 }
 
-type AdminTableMeta = { selectGuest: (id: string) => void; drafts: AdminGuestsViewProps["drafts"] };
+type AdminTableMeta = Pick<AdminGuestsViewProps, "onProject" | "rowStates" | "isLoading"> & { selectGuest: (id: string) => void; drafts: AdminGuestsViewProps["drafts"] };
 
 function useGuestFilters() {
   const [sorting, setSorting] = useState<SortingState>([]);
@@ -103,12 +103,25 @@ function GuestList(props: AdminGuestsViewProps) {
   const selectGuest = (guestId: string) => void navigate({ to: "/admin/guests/$guestId/edit", params: {guestId}, search: true });
   // Only cell identities are memoized; every render reads current drafts/callbacks from meta.
   const columns = useMemo<ColumnDef<AdminGuestView>[]>(() => {
-  const columns: ColumnDef<AdminGuestView>[] = ([["displayName", "Guest"], ["invitationStatus", "Invited"], ["rsvpStatus", "RSVP"], ["guestType", "Type"], ["ownerKey", "Side"]] as const).map(([field, title]) => ({
+  const columns: ColumnDef<AdminGuestView>[] = ([["displayName", "Guest"], ["invitationStatus", "Invited"], ["rsvpStatus", "RSVP"], ["projectedRsvp", "Projected RSVP"], ["guestType", "Type"], ["ownerKey", "Side"]] as const).map(([field, title]) => ({
     accessorKey: field,
     header: ({ column }) => <button className="flex items-center gap-1 text-xs font-medium" onClick={() => column.toggleSorting()}>{title}<ArrowUpDown className="size-3" aria-hidden />{column.getIsSorted() === "asc" ? " ↑" : column.getIsSorted() === "desc" ? " ↓" : ""}</button>,
     cell: ({ row, table }) => {
       const { selectGuest, drafts } = table.options.meta as AdminTableMeta;
       const guest = row.original;
+      if (field === "projectedRsvp") {
+        const { onProject, rowStates, isLoading } = table.options.meta as AdminTableMeta;
+        return <select aria-label={`Projected RSVP for ${guest.displayName}`}
+          className="rounded-md border bg-card px-2 py-1 text-xs disabled:opacity-50"
+          disabled={isLoading || rowStates[guest.id]?.status === "saving"}
+          value={guest.projectedRsvp} onClick={event => event.stopPropagation()}
+          onChange={event => {
+            const value = event.currentTarget.value;
+            if (value === "" || value === "Yes" || value === "No") onProject(guest.id, value);
+          }}>
+          <option value="">Unset</option><option value="Yes">Likely yes</option><option value="No">Likely no</option>
+        </select>;
+      }
       if (field === "displayName") return <button aria-label={`Open guest ${guest.displayName}`} className="grid min-h-8 content-center text-left font-medium hover:underline focus-visible:underline" onClick={(event) => { event.stopPropagation(); selectGuest(guest.id); }}><span>{guest.displayName}</span>{guest.nickname ? <span className="text-xs font-normal text-muted-foreground">{guest.nickname}</span> : null}{drafts[guest.id] && isAdminDraftDirty(drafts[guest.id]!, guest) ? <span className="text-xs font-normal text-muted-foreground">Unsaved changes</span> : null}</button>;
       return <Badge variant="secondary" className={`border-0 font-normal ${badgeColors[guest[field]]}`}>{guest[field] || "No reply"}</Badge>;
     },
@@ -117,10 +130,15 @@ function GuestList(props: AdminGuestsViewProps) {
    columns.push({ accessorKey: "facebookGroupAdded", header: ({ column }) => <button className="flex items-center gap-1 text-xs font-medium" onClick={() => column.toggleSorting()}>Notified<ArrowUpDown className="size-3" aria-hidden />{column.getIsSorted() === "asc" ? " ↑" : column.getIsSorted() === "desc" ? " ↓" : ""}</button>, sortingFn: (a, b) => compareFacebookGuests(a.original, b.original), filterFn: (row, id, values: boolean[]) => matchesFacebookFilter(row.getValue<boolean>(id), values), cell: ({ row }) => row.original.facebookGroupAdded ? "Yes" : "No" });
    return columns;
    }, []);
-   const meta: AdminTableMeta = { selectGuest, drafts: props.drafts };
+   const meta: AdminTableMeta = { selectGuest, drafts: props.drafts, onProject: props.onProject, rowStates: props.rowStates, isLoading: props.isLoading };
+   const forecast = projectedAttendance(props.guests);
    const table = useReactTable({ data: props.guests as AdminGuestView[], columns, meta, globalFilterFn: (row, _id, value: string) => [row.original.displayName, row.original.nickname, row.original.internalNotes, row.original.rsvpEmail, row.original.rsvpNotes].some((text) => text.toLowerCase().includes(value.toLowerCase())), state: { sorting, columnFilters, globalFilter: search }, onSortingChange: setSorting, onColumnFiltersChange: setColumnFilters, onGlobalFilterChange: setSearch, getCoreRowModel: getCoreRowModel(), getFilteredRowModel: getFilteredRowModel(), getSortedRowModel: getSortedRowModel(), getRowId: (row) => row.id });
   return <div className="grid min-w-0 grid-cols-1 gap-4">
     <header className="flex flex-wrap items-center justify-between gap-2"><h1 className="font-serif text-3xl">Guests <span className="ml-1 align-middle text-sm font-medium text-muted-foreground">{props.total} guests</span></h1><div className="flex flex-wrap gap-2"><Button variant="outline" className={compactButton} disabled={!table.getRowModel().rows.length} onClick={() => downloadGuests(table.getRowModel().rows.map(row => row.original))}>Export CSV</Button><Button className={compactButton} variant="ghost" onClick={props.onHistory}>RSVP history</Button><Button className={compactButton} render={<Link to="/admin/guests/new" search={true}/>} nativeButton={false}><Plus className="size-3" />Add guest</Button></div></header>
+    <div className="text-sm" aria-live="polite">
+      <strong>All invited guests</strong> · {forecast.attending} expected to attend · {forecast.declining} expected to decline · {forecast.unknown} unknown
+      <p className="text-xs text-muted-foreground">Actual replies take priority. Set a projected RSVP for anyone who hasn’t replied. Changes save automatically.</p>
+    </div>
     <div className="flex flex-wrap items-end gap-3 rounded-xl border bg-card p-4">
        <label className="grid flex-1 gap-1 text-xs min-w-40">Search guests<Input className="h-8 rounded-md text-xs" placeholder="Name, notes or email…" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
       <Button variant="outline" className={compactButton + " order-1"} aria-expanded={moreFilters} onClick={() => setMoreFilters(!moreFilters)}>More filters{columnFilters.filter((filter) => ["guestType", "ownerKey", "facebookGroupAdded"].includes(filter.id)).length ? " •" : ""}</Button>
@@ -139,7 +157,7 @@ function GuestList(props: AdminGuestsViewProps) {
     </div> : null}
     </div>
     {props.message ? <p role="status" className="text-sm text-destructive">{props.message}</p> : null}
-    {table.getRowModel().rows.length ? <div className="overflow-hidden rounded-xl border bg-card [&_[data-slot=table-container]]:max-h-[65vh]"><Table className="text-sm max-sm:[&_tr>*:nth-child(n+4)]:hidden"><TableHeader className="sticky top-0 z-10 bg-muted">{table.getHeaderGroups().map((group) => <TableRow key={group.id} className="border-0 bg-muted">{group.headers.map((header) => <TableHead key={header.id} className="h-10 px-3">{flexRender(header.column.columnDef.header, header.getContext())}</TableHead>)}</TableRow>)}</TableHeader><TableBody>{table.getRowModel().rows.map((row) => <TableRow key={row.id} className="cursor-pointer border-border" onClick={() => selectGuest(row.id)}>{row.getVisibleCells().map((cell) => <TableCell key={cell.id} className="px-3 py-2 align-middle">{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>)}</TableRow>)}</TableBody></Table></div> : props.isLoading ? <p role="status">Loading guests…</p> : props.message ? null :
+    {table.getRowModel().rows.length ? <div className="overflow-hidden rounded-xl border bg-card [&_[data-slot=table-container]]:max-h-[65vh]"><Table className="text-sm max-sm:[&_tr>*:nth-child(n+5)]:hidden max-sm:[&_tr>*:nth-child(2)]:hidden"><TableHeader className="sticky top-0 z-10 bg-muted">{table.getHeaderGroups().map((group) => <TableRow key={group.id} className="border-0 bg-muted">{group.headers.map((header) => <TableHead key={header.id} className="h-10 px-3">{flexRender(header.column.columnDef.header, header.getContext())}</TableHead>)}</TableRow>)}</TableHeader><TableBody>{table.getRowModel().rows.map((row) => <TableRow key={row.id} className="cursor-pointer border-border" onClick={() => selectGuest(row.id)}>{row.getVisibleCells().map((cell) => <TableCell key={cell.id} className="px-3 py-2 align-middle">{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>)}</TableRow>)}</TableBody></Table></div> : props.isLoading ? <p role="status">Loading guests…</p> : props.message ? null :
       props.guests.length ? <AdminEmpty icon={SearchX} title="No matching guests" description="Try another name or clear the filters to see everyone.">
         <Button variant="outline" onClick={() => { setSearch(""); setColumnFilters([]); }}>Clear search and filters</Button>
       </AdminEmpty> : <AdminEmpty icon={Users} title="Your guest list is empty" description="Use Add guest to start building your invitation list." />}

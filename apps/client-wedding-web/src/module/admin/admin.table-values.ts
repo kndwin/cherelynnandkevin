@@ -4,3 +4,15 @@ export const matchesFacebookFilter = (value: boolean, selected: boolean[]) => !s
 export function compareFacebookGuests(a: { facebookGroupAdded: boolean; displayName: string; id: string }, b: { facebookGroupAdded: boolean; displayName: string; id: string }) {
   return Number(a.facebookGroupAdded) - Number(b.facebookGroupAdded) || a.displayName.localeCompare(b.displayName) || a.id.localeCompare(b.id);
 }
+
+export function projectedAttendance(guests: readonly { invitationStatus: string; rsvpStatus: string; projectedRsvp: string }[]) {
+  const counts = { attending: 0, declining: 0, unknown: 0 };
+  for (const guest of guests) {
+    if (guest.invitationStatus !== "Yes") continue;
+    const answer = guest.rsvpStatus || guest.projectedRsvp;
+    if (answer === "Yes") counts.attending++;
+    else if (answer === "No") counts.declining++;
+    else counts.unknown++;
+  }
+  return counts;
+}

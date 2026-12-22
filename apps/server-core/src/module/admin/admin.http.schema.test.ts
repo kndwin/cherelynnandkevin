@@ -9,7 +9,7 @@ import {
 } from "@cherelynnandkevin/client-api-contract/admin/http";
 
 const guest = {
-  facebookGroupAdded: false,
+  projectedRsvp: "", facebookGroupAdded: false,
   id: "123e4567-e89b-12d3-a456-426614174000",
   displayName: "Kevin Sucasa",
   invitationStatus: "Yes",

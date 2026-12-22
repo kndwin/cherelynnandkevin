@@ -25,6 +25,7 @@ export const GuestTable = pgTable(
     ownerKey: text("owner_key").notNull(),
     internalNotes: text("internal_notes").notNull().default(""),
     facebookGroupAdded: boolean("facebook_group_added").notNull().default(false),
+    projectedRsvp: text("projected_rsvp").notNull().default(""),
     rsvpStatus: text("rsvp_status").notNull().default(""),
     rsvpEmail: text("rsvp_email").notNull().default(""),
     rsvpNotes: text("rsvp_notes").notNull().default(""),
@@ -43,6 +44,7 @@ export const GuestTable = pgTable(
     check("guests_invitation_status_check", sql`${table.invitationStatus} in ('Yes', 'Maybe')`),
     check("guests_guest_type_check", sql`${table.guestType} in ('Church', 'Family', 'Friends', 'Work')`),
     check("guests_owner_key_check", sql`${table.ownerKey} in ('Kevin', 'Cher')`),
+    check("guests_projected_rsvp_check", sql`${table.projectedRsvp} in ('', 'Yes', 'No')`),
     check("guests_rsvp_status_check", sql`${table.rsvpStatus} in ('', 'Yes', 'No')`),
   ],
 );

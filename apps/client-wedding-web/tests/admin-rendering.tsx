@@ -6,7 +6,7 @@ import type { AdminGuestDraft, AdminGuestView } from "../src/module/admin/admin.
 
 const guests: AdminGuestView[] = Array.from({ length: 1000 }, (_, index) => ({
   id: `synthetic-${index}`, displayName: `Synthetic Guest ${index}`, nickname: "",
-  facebookGroupAdded: index % 2 === 0, invitationStatus: "Yes", guestType: "Friends", ownerKey: "Kevin",
+  projectedRsvp: "", facebookGroupAdded: index % 2 === 0, invitationStatus: "Yes", guestType: "Friends", ownerKey: "Kevin",
   internalNotes: "", rsvpStatus: "", rsvpEmail: "", rsvpNotes: "", createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z",
 }));
 const noop = () => {};
@@ -19,7 +19,7 @@ function Harness() {
     newDraft={guests[0]!} newError={null} newSaving={false} showAdd={false}
     onRelationshipChange={async () => false} onHistory={noop} onDelete={noop}
     onDraftChange={(id, field, value) => setDrafts((current) => ({ ...current, [id]: { ...(current[id] ?? guests.find((guest) => guest.id === id)!), [field]: value } }))}
-    onNewChange={noop} onNewCancel={noop} onNewCreate={noop} onSave={noop} onReloadRsvp={noop} onToggleAdd={noop}
+    onNewChange={noop} onNewCancel={noop} onNewCreate={noop} onSave={noop} onProject={noop} onReloadRsvp={noop} onToggleAdd={noop}
   /></>;
 }
 createRoot(document.getElementById("root")!).render(<Harness />);

@@ -16,6 +16,7 @@ export interface AdminGuestDraft {
   readonly rsvpNotes: string;
 }
 export interface AdminGuestView extends AdminGuestDraft {
+  readonly projectedRsvp: string;
   readonly dietaryRequirements?: string;
   readonly groupId?: string | null;
   readonly id: string;
@@ -44,6 +45,7 @@ export interface AdminGuestsViewProps {
   readonly onDraftChange: (id: string, field: keyof AdminGuestDraft, value: string | boolean) => void;
   readonly onNewChange: (field: keyof AdminGuestDraft, value: string | boolean) => void;
   readonly onNewCreate: () => void;
+  readonly onProject: (id: string, value: "" | "Yes" | "No") => void;
   readonly onSave: (id: string) => void;
   readonly onReloadRsvp: (id: string) => void;
   readonly rowStates: Readonly<Record<string, AdminRowState>>;

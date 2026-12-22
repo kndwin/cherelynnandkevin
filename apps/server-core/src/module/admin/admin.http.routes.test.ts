@@ -13,7 +13,7 @@ describe("GET /admin/guests/:id", () => {
     const id = "123e4567-e89b-12d3-a456-426614174000";
     const missingId = "123e4567-e89b-12d3-a456-426614174001";
     const guest = {
-      facebookGroupAdded: false,
+      projectedRsvp: "", facebookGroupAdded: false,
       id, displayName: "Test Guest", nickname: "", invitationStatus: "Yes",
       guestType: "Friends", ownerKey: "Kevin", internalNotes: "",
       rsvpStatus: "", rsvpEmail: "", rsvpNotes: "", rsvpRevision: 0,

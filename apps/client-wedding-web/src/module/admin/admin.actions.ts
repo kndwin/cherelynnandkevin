@@ -10,8 +10,8 @@ export function invitationLink(name: string) {
 
 export function downloadGuests(rows: AdminGuestView[]) {
   const records = [
-    ["Guest","Nickname","Side","Type","Invited","Notified","RSVP","Email","Dietary requirements","RSVP notes"],
-    ...rows.map(g => [g.displayName,g.nickname,g.ownerKey,g.guestType,g.invitationStatus,g.facebookGroupAdded ? "Yes":"No",g.rsvpStatus,g.rsvpEmail,g.dietaryRequirements ?? "",g.rsvpNotes])
+    ["Guest","Nickname","Side","Type","Invited","Notified","RSVP","Projected RSVP","Email","Dietary requirements","RSVP notes"],
+    ...rows.map(g => [g.displayName,g.nickname,g.ownerKey,g.guestType,g.invitationStatus,g.facebookGroupAdded ? "Yes":"No",g.rsvpStatus,g.projectedRsvp,g.rsvpEmail,g.dietaryRequirements ?? "",g.rsvpNotes])
   ];
   const csv = records.map(row => row.map(value => {
     const safe = /^[\s]*[=+@-]|^[\t\r\n]/.test(value) ? "'" + value : value;

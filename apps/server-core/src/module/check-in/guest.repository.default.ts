@@ -64,6 +64,7 @@ const toAdminGuest = (row: typeof GuestTable.$inferSelect) => {
     guestType: encoded.guestType,
     ownerKey: encoded.ownerKey,
     internalNotes: encoded.internalNotes ?? "",
+    projectedRsvp: encoded.projectedRsvp,
     facebookGroupAdded: encoded.facebookGroupAdded,
     rsvpStatus: encoded.rsvpStatus ?? "",
     rsvpEmail: encoded.rsvpEmail ?? "",
@@ -414,10 +415,15 @@ export class GuestRepository extends Context.Service<GuestRepository>()(
             readonly rsvpEmail?: string | undefined;
             readonly rsvpNotes?: string | undefined;
             readonly expectedRevision?: number | undefined;
+            readonly projectedRsvp?: string | undefined;
             readonly facebookGroupAdded?: boolean | undefined;
           };
         }) {
           const patch: Partial<typeof GuestTable.$inferInsert> = {};
+          if (input.projectedRsvp !== undefined) {
+            if (!isRsvpStatus(input.projectedRsvp)) return yield* new GuestValidationError({ message: "Invalid projected RSVP" });
+            patch.projectedRsvp = input.projectedRsvp;
+          }
           if (input.facebookGroupAdded !== undefined) {
             if (typeof input.facebookGroupAdded !== "boolean") return yield* new GuestValidationError({ message: "Invalid Facebook group added flag" });
             patch.facebookGroupAdded = input.facebookGroupAdded;
