@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createTable, getCoreRowModel, getFilteredRowModel, getSortedRowModel } from "@tanstack/react-table";
-import { projectedAttendance, compareFacebookGuests, facebookFilterLabel, matchesFacebookFilter } from "../src/module/admin/admin.table-values.ts";
+import { matchesGuestFilter, projectedRsvpLabel, projectedAttendance, compareFacebookGuests, facebookFilterLabel, matchesFacebookFilter } from "../src/module/admin/admin.table-values.ts";
 
 const guests = [
   { id: "b", displayName: "Alex", facebookGroupAdded: false },
@@ -42,4 +42,25 @@ it("uses replies before predictions and counts only invited guests", () => {
     { ...invited, projectedRsvp: "Yes", rsvpStatus: "No" },
     { ...invited, invitationStatus: "Maybe", projectedRsvp: "Yes" },
   ])).toEqual({ attending: 1, declining: 2, unknown: 1 });
+});
+
+it("combines projected RSVP selections with actual no replies", () => {
+  const data = [
+    { rsvpStatus: "", projectedRsvp: "" },
+    { rsvpStatus: "", projectedRsvp: "Yes" },
+    { rsvpStatus: "", projectedRsvp: "No" },
+    { rsvpStatus: "Yes", projectedRsvp: "" },
+  ];
+  const results = (selected: string[]) => createTable({
+    data,
+    columns: ["rsvpStatus", "projectedRsvp"].map(accessorKey => ({
+      accessorKey, filterFn: (row, id, values: string[]) => matchesGuestFilter(row.getValue<string>(id), values),
+    })),
+    state: { columnFilters: [{ id: "rsvpStatus", value: [""] }, { id: "projectedRsvp", value: selected }] },
+    onStateChange: () => {}, renderFallbackValue: null,
+    getCoreRowModel: getCoreRowModel(), getFilteredRowModel: getFilteredRowModel(),
+  }).getRowModel().rows.map(row => projectedRsvpLabel(row.original.projectedRsvp));
+  expect(results([""])).toEqual(["Unset"]);
+  expect(results(["Yes", "No"])).toEqual(["Likely yes", "Likely no"]);
+  expect(results([])).toEqual(["Unset", "Likely yes", "Likely no"]);
 });

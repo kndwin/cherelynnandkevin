@@ -5,7 +5,7 @@ import { downloadGuests, invitationLink } from "./admin.actions.ts";
 import { toast } from "sonner";
 import { Link, Outlet, useBlocker, useNavigate } from "@tanstack/react-router";
 import { createContext, useContext, useMemo, useState } from "react";
-import { projectedAttendance, compareFacebookGuests, facebookFilterLabel, matchesFacebookFilter } from "./admin.table-values.ts";
+import { matchesGuestFilter, projectedRsvpLabel, projectedAttendance, compareFacebookGuests, facebookFilterLabel, matchesFacebookFilter } from "./admin.table-values.ts";
 import { RelationshipEditor } from "./admin.relationship-editor.tsx";
 import { flexRender, getCoreRowModel, getFilteredRowModel, getSortedRowModel, useReactTable, type ColumnDef, type ColumnFiltersState, type SortingState } from "@tanstack/react-table";
 import { ArrowUpDown, Plus, X } from "lucide-react";
@@ -60,10 +60,21 @@ function Editor({ field, draft, label, disabled, onChange }: { field: keyof Admi
   return <Input aria-label={label} required={field === "displayName"} value={draft[field]} disabled={disabled} type={field === "rsvpEmail" ? "email" : "text"} maxLength={field === "rsvpEmail" ? 254 : 200} className="h-7 min-w-40 rounded-md px-2 text-xs" onChange={(event) => onChange(field, event.target.value)} />;
 }
 
-function MultiFilter({ title, options, values, onChange }: { title: string; options: string[]; values: string[]; onChange: (values: string[]) => void }) {
-  const items = options.map((value) => ({ value: value || "__empty", label: value || "No reply" }));
+function filterTitle(id: string) {
+  if (id === "facebookGroupAdded") return "Notified";
+  if (id === "projectedRsvp") return "Projected RSVP";
+  return fields.find(([key]) => key === id)?.[1] ?? id;
+}
+
+function filterLabel(id: string, value: string | boolean) {
+  if (typeof value === "boolean") return facebookFilterLabel(value);
+  return id === "projectedRsvp" ? projectedRsvpLabel(value) : value || "No reply";
+}
+
+function MultiFilter({ field, options, values, onChange }: { field: string; options: string[]; values: string[]; onChange: (values: string[]) => void }) {
+  const items = options.map((value) => ({ value: value || "__empty", label: filterLabel(field, value) }));
   return <Select multiple items={items} value={values.map((value) => value || "__empty")} onValueChange={(next) => onChange(next.map((value) => value === "__empty" ? "" : value))}>
-    <SelectTrigger aria-label={`Filter by ${title}`} size="sm" className="w-full text-xs"><span>{values.length === 1 ? values[0] || "No reply" : values.length ? `${values.length} selected` : "All"}</span></SelectTrigger>
+    <SelectTrigger aria-label={`Filter by ${filterTitle(field)}`} size="sm" className="w-full text-xs"><span>{values.length === 1 ? filterLabel(field, values[0]!) : values.length ? `${values.length} selected` : "All"}</span></SelectTrigger>
     <SelectContent>{items.map((item) => <SelectItem key={item.value} value={item.value}><Badge variant="secondary" className={`border-0 text-xs font-normal ${badgeColors[item.value === "__empty" ? "" : item.value]}`}>{item.label}</Badge></SelectItem>)}</SelectContent>
   </Select>;
 }
@@ -119,13 +130,13 @@ function GuestList(props: AdminGuestsViewProps) {
             const value = event.currentTarget.value;
             if (value === "" || value === "Yes" || value === "No") onProject(guest.id, value);
           }}>
-          <option value="">Unset</option><option value="Yes">Likely yes</option><option value="No">Likely no</option>
+          {choices.rsvpStatus!.map(value => <option key={value} value={value}>{projectedRsvpLabel(value)}</option>)}
         </select>;
       }
       if (field === "displayName") return <button aria-label={`Open guest ${guest.displayName}`} className="grid min-h-8 content-center text-left font-medium hover:underline focus-visible:underline" onClick={(event) => { event.stopPropagation(); selectGuest(guest.id); }}><span>{guest.displayName}</span>{guest.nickname ? <span className="text-xs font-normal text-muted-foreground">{guest.nickname}</span> : null}{drafts[guest.id] && isAdminDraftDirty(drafts[guest.id]!, guest) ? <span className="text-xs font-normal text-muted-foreground">Unsaved changes</span> : null}</button>;
       return <Badge variant="secondary" className={`border-0 font-normal ${badgeColors[guest[field]]}`}>{guest[field] || "No reply"}</Badge>;
     },
-    filterFn: (row, id, values: string[]) => !values.length || values.includes(row.getValue<string>(id)),
+    filterFn: (row, id, values: string[]) => matchesGuestFilter(row.getValue<string>(id), values),
   }));
    columns.push({ accessorKey: "facebookGroupAdded", header: ({ column }) => <button className="flex items-center gap-1 text-xs font-medium" onClick={() => column.toggleSorting()}>Notified<ArrowUpDown className="size-3" aria-hidden />{column.getIsSorted() === "asc" ? " ↑" : column.getIsSorted() === "desc" ? " ↓" : ""}</button>, sortingFn: (a, b) => compareFacebookGuests(a.original, b.original), filterFn: (row, id, values: boolean[]) => matchesFacebookFilter(row.getValue<boolean>(id), values), cell: ({ row }) => row.original.facebookGroupAdded ? "Yes" : "No" });
    return columns;
@@ -142,15 +153,15 @@ function GuestList(props: AdminGuestsViewProps) {
     <div className="flex flex-wrap items-end gap-3 rounded-xl border bg-card p-4">
        <label className="grid flex-1 gap-1 text-xs min-w-40">Search guests<Input className="h-8 rounded-md text-xs" placeholder="Name, notes or email…" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
       <Button variant="outline" className={compactButton + " order-1"} aria-expanded={moreFilters} onClick={() => setMoreFilters(!moreFilters)}>More filters{columnFilters.filter((filter) => ["guestType", "ownerKey", "facebookGroupAdded"].includes(filter.id)).length ? " •" : ""}</Button>
-      {(["invitationStatus", "rsvpStatus", ...(moreFilters ? ["guestType", "ownerKey"] as const : [])] as const).map((field) => {
-        const title = fields.find(([key]) => key === field)![1];
-        return <div key={field} className="grid min-w-28 shrink-0 gap-1 text-xs"><span>{title}</span><MultiFilter title={title} values={(table.getColumn(field)?.getFilterValue() as string[] | undefined) ?? []} options={choices[field]!} onChange={(values) => table.getColumn(field)?.setFilterValue(values.length ? values : undefined)} /></div>;
+      {(["invitationStatus", "rsvpStatus", "projectedRsvp", ...(moreFilters ? ["guestType", "ownerKey"] as const : [])] as const).map((field) => {
+        const title = filterTitle(field);
+        return <div key={field} className="grid min-w-28 shrink-0 gap-1 text-xs"><span>{title}</span><MultiFilter field={field} values={(table.getColumn(field)?.getFilterValue() as string[] | undefined) ?? []} options={choices[field === "projectedRsvp" ? "rsvpStatus" : field]!} onChange={(values) => table.getColumn(field)?.setFilterValue(values.length ? values : undefined)} /></div>;
        })}
        {moreFilters ? <div className="grid w-36 shrink-0 gap-1 text-xs"><span>Notified</span><Select items={[{ value: "all", label: "All" }, { value: "true", label: "Yes" }, { value: "false", label: "No" }]} value={((table.getColumn("facebookGroupAdded")?.getFilterValue() as boolean[] | undefined)?.[0])?.toString() ?? "all"} onValueChange={(value) => table.getColumn("facebookGroupAdded")?.setFilterValue(value === "true" ? [true] : value === "false" ? [false] : undefined)}><SelectTrigger aria-label="Filter by Notified" size="sm" className="w-full text-xs"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All</SelectItem><SelectItem value="true">Yes</SelectItem><SelectItem value="false">No</SelectItem></SelectContent></Select></div> : null}
     {search || columnFilters.length ? <div aria-label="Active filters" className="order-2 basis-full flex min-w-0 flex-wrap items-center gap-2 pb-0.5">
        {columnFilters.flatMap((filter) => (filter.value as (string | boolean)[]).map((value) => <Badge key={`${filter.id}:${value}`} variant="secondary" className={`gap-1 border-0 text-xs font-normal ${typeof value === "string" ? badgeColors[value] : ""}`}>
-         {filter.id === "facebookGroupAdded" ? "Notified" : fields.find(([key]) => key === filter.id)?.[1]}: {typeof value === "boolean" ? facebookFilterLabel(value) : value || "No reply"}
-         <button type="button" aria-label={`Remove ${filter.id === "facebookGroupAdded" ? "Notified" : fields.find(([key]) => key === filter.id)?.[1]} filter: ${typeof value === "boolean" ? facebookFilterLabel(value) : value || "No reply"}`} className="rounded-sm p-0.5 hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-ring" onClick={() => { const remaining = (filter.value as (string | boolean)[]).filter((entry) => entry !== value); table.getColumn(filter.id)?.setFilterValue(remaining.length ? remaining : undefined); }}><X className="size-3" aria-hidden /></button>
+         {filterTitle(filter.id)}: {filterLabel(filter.id, value)}
+         <button type="button" aria-label={`Remove ${filterTitle(filter.id)} filter: ${filterLabel(filter.id, value)}`} className="rounded-sm p-0.5 hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-ring" onClick={() => { const remaining = (filter.value as (string | boolean)[]).filter((entry) => entry !== value); table.getColumn(filter.id)?.setFilterValue(remaining.length ? remaining : undefined); }}><X className="size-3" aria-hidden /></button>
       </Badge>))}
       {search ? <Badge variant="secondary" className="gap-1 border-0 bg-muted text-xs font-normal">Search: {search}<button type="button" aria-label="Remove search filter" className="rounded-sm p-0.5 hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-ring" onClick={() => setSearch("")}><X className="size-3" aria-hidden /></button></Badge> : null}
       <Button className={compactButton} variant="ghost" onClick={() => { setSearch(""); setColumnFilters([]); }}><X className="size-3" />Clear filters</Button>

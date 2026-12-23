@@ -16,3 +16,11 @@ export function projectedAttendance(guests: readonly { invitationStatus: string;
   }
   return counts;
 }
+
+export function projectedRsvpLabel(value: string) {
+  return value === "Yes" ? "Likely yes" : value === "No" ? "Likely no" : "Unset";
+}
+
+export function matchesGuestFilter(value: string, selected: string[]) {
+  return !selected.length || selected.includes(value);
+}
